@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo || Ebisu</title>
+    <link rel="stylesheet" href="/css/Main.css">
+    <link rel="stylesheet" href="/css/Catalogo.css">
+    <link rel="stylesheet" href="/css/improved-components.css">
+    <link rel="stylesheet" href="/css/visual-polish.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sour+Gummy:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
+</head>
+
+<body class="navbar-active" th:attr="data-user-role=${#authentication.name != 'anonymousUser' ? #authentication.principal.authorities[0].authority : 'ANONYMOUS'}">
+    <!-- Modal de Éxito -->
+    <div id="successModal" class="modal success-modal" th:if="${successMessage}">
+        <div class="modal-content success-content">
+            <div class="success-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h2>¡Compra Finalizada con Éxito!</h2>
+            <p th:text="${successMessage}">Mensaje de éxito</p>
+            <div class="modal-actions">
+                <button class="btn-primary" onclick="irAPerfil()" sec:authorize="hasRole('Cliente')">
+                    <i class="fas fa-user"></i> Ir a Mi Perfil
+                </button>
+                <button class="btn-secondary" onclick="cerrarModal()">
+                    <i class="fas fa-times"></i> Continuar Comprando
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Error -->
+    <div id="errorModal" class="modal" th:if="${errorMessage}">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Error</h2>
+            <p th:text="${errorMessage}">Mensaje de error</p>
+        </div>
+    </div>
+
+    <!-- Navbar minimalista -->
+    <nav class="navbar-scroll visible" id="scrollNavbar">
+        <a href="/Menu_Inicio" class="logo-small">EBISU</a>
+        
+        <ul class="nav-links">
+            <li><a href="/Menu_Inicio">Inicio</a></li>
+            <li><a href="/catalogo" class="active">Catálogo</a></li>
+            <li sec:authorize="hasRole('Cliente')"><a href="/carrito">Carrito</a></li>
+            <li sec:authorize="hasAnyRole('Administrador','Asesor')"><a href="/vistaAdmin">Administrar</a></li>
+            <li sec:authorize="isAnonymous()"><a href="/login">Acceder</a></li>
+        </ul>
+
+        <div class="nav-icons">
+            <i class="fa-solid fa-user"></i>
+            <form th:action="@{/logout}" method="post" style="display:none;" sec:authorize="isAuthenticated()">
+                <i class="fa-solid fa-right-from-bracket" style="cursor:pointer;" onclick="this.parentElement.submit()"></i>
+            </form>
+        </div>
+    </nav>
+
+    <!-- Breadcrumb -->
+
+
+    <!-- Catálogo Principal -->
+    <div class="main-catalog">
+        <div class="catalog-header-section">
+            <h1>Nuestro Catálogo</h1>
+            <p>Explora toda nuestra exclusiva colección de moda femenina</p>
+        </div>
+        
+        <div class="catalog-container">
+            <!-- Filtros y Categorías -->
+            <aside class="catalog-sidebar">
+                <div class="filter-section">
+                    <h3>Buscar Productos</h3>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Busca por nombre...">
+                </div>
+
+                <div class="filter-section">
+                    <h3>Filtrar por Categoría</h3>
+                    <div class="category-filters">
+                        <button class="filter-btn active" data-category="all">
+                            <i class="fas fa-th"></i>
+                            Todas
+                        </button>
+                        <button class="filter-btn" data-category="blusas">
+                            <i class="fas fa-tshirt"></i>
+                            Blusas
+                        </button>
+                        <button class="filter-btn" data-category="faldas">
+                            <i class="fas fa-female"></i>
+                            Faldas
+                        </button>
+                        <button class="filter-btn" data-category="pantalones">
+                            <i class="ph-fill ph-pants"></i>
+                            Pantalones
+                        </button>
+                        <button class="filter-btn" data-category="vestidos">
+                            <i class="ph-fill ph-dress"></i>
+                            Vestidos
+                        </button>
+                        <button class="filter-btn" data-category="calzado">
+                            <i class="fas fa-shoe-prints"></i>
+                            Calzado
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3>Rango de Precio</h3>
+                    <div class="price-range">
+                        <input type="range" id="priceRange" min="0" max="200000" value="200000" class="price-slider">
+                        <div class="price-display">
+                            <span>$0</span>
+                            <span id="maxPrice">$200,000</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Grid de Productos -->
+            <main class="catalog-main">
+                <div class="catalog-actions">
+                    <div class="results-count">
+                        <span th:text="${productos.size()}">0</span> productos encontrados
+                    </div>
+                    <div class="view-toggle">
+                        <button class="view-btn active" data-view="grid">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button class="view-btn" data-view="list">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="products-grid" id="productsGrid">
+                    <div th:each="productoDTO : ${productos}" class="product-card" 
+                        th:data-category="${productoDTO.producto.categoria?.name()?.toLowerCase()}"
+                        th:data-price="${productoDTO.producto.precio}">
+                        <div class="product-image-container">
+                            <img class="product-img"
+                                th:src="${productoDTO.producto.imagenUrl != null && productoDTO.producto.imagenUrl != '' ? productoDTO.producto.imagenUrl : '/img/imgDefecto.png'}"
+                                th:alt="${productoDTO.producto.nombre}"
+                                onerror="this.src='/img/imgDefecto.png'">
+                            <div class="product-overlay">
+                                <button class="quick-view-btn">
+                                    <i class="fas fa-eye"></i>
+                                    Vista Rápida
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="product-info">
+                            <h3 class="product-name" th:text="${productoDTO.producto.nombre}">Nombre del producto</h3>
+                            <p class="product-price" th:text="'$' + ${#numbers.formatDecimal(productoDTO.producto.precio, 0, 'COMMA', 0, 'POINT')}">$0</p>
+
+                            <form th:action="@{/agregarAlCarrito}" method="post" class="add-to-cart-form">
+                                <input type="hidden" name="nombre" th:value="${productoDTO.producto.nombre}" />
+
+                                <div class="form-group">
+                                    <input type="text" name="categoria" th:value="${productoDTO.producto.categoria}" hidden />
+                                    <label for="talla">Talla:</label>
+                                    <select th:if="${productoDTO.producto.categoria != categoriaCalzado}" name="talla" required class="form-select">
+                                        <option value="" disabled selected>Selecciona una talla</option>
+                                        <option th:each="t : ${productoDTO.tallasDisponibles}" th:value="${t}" th:text="${t}">
+                                        </option>
+                                    </select>
+
+                                    <select th:if="${productoDTO.producto.categoria == categoriaCalzado}" name="tallaCalzado" required class="form-select">
+                                        <option value="" disabled selected>Selecciona una talla</option>
+                                        <option th:each="t : ${productoDTO.calzadoTallasDisponibles}" th:value="${t}" th:text="${t}">
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="cantidad">Cantidad:</label>
+                                    <div class="quantity-selector">
+                                        <button type="button" class="qty-btn minus">-</button>
+                                        <input type="number" name="cantidad" min="1" value="1" required class="qty-input" />
+                                        <button type="button" class="qty-btn plus">+</button>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="add-to-cart-btn">
+                                    <i class="fas fa-shopping-cart"></i>
+                                    Agregar al Carrito
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paginación -->
+                <div class="pagination">
+                    <button class="page-btn prev" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                        Anterior
+                    </button>
+                    <div class="page-numbers">
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                    </div>
+                    <button class="page-btn next">
+                        Siguiente
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer (mismo que en Menu_Inicio) -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <div class="footer-logo">
+                        <img src="img/ImgIndex/LogoEbisu.png" alt="Logo Ebisu" class="footer-logo-img" />
+                        <h3>EBISU</h3>
+                    </div>
+                    <p class="footer-description">
+                        Descubre la elegancia femenina con nuestra exclusiva colección de moda. 
+                        Cada prenda cuenta una historia de estilo y sofisticación.
+                    </p>
+                    <div class="footer-social">
+                        <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-facebook"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-pinterest"></i></a>
+                    </div>
+                </div>
+
+                <div class="footer-section">
+                    <h4>Navegación</h4>
+                    <ul class="footer-links">
+                        <li><a href="/Menu_Inicio">Inicio</a></li>
+                        <li><a href="/catalogo">Catálogo</a></li>
+                        <li sec:authorize="hasRole('Cliente')"><a href="/carrito">Mi Carrito</a></li>
+                        <li sec:authorize="isAnonymous()"><a href="/login">Iniciar Sesión</a></li>
+                        <li sec:authorize="isAnonymous()"><a href="/registroCl">Registrarse</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-section">
+                    <h4>Categorías</h4>
+                    <ul class="footer-links">
+                        <li><a href="/catalogo">Blusas</a></li>
+                        <li><a href="/catalogo">Faldas</a></li>
+                        <li><a href="/catalogo">Pantalones</a></li>
+                        <li><a href="/catalogo">Vestidos</a></li>
+                        <li><a href="/catalogo">Accesorios</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-section">
+                    <h4>Contacto</h4>
+                    <div class="contact-info">
+                        <div class="contact-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Calle de la Moda 123<br>Madrid, España</span>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-phone"></i>
+                            <span>+34 900 123 456</span>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>info@ebisu.com</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-divider"></div>
+
+            <div class="footer-bottom">
+                <div class="footer-bottom-left">
+                    <p>&copy; 2024 EBISU. Todos los derechos reservados.</p>
+                </div>
+                <div class="footer-bottom-right">
+                    <a href="#">Política de Privacidad</a>
+                    <a href="#">Términos y Condiciones</a>
+                    <a href="#">Cookies</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Variables para paginación y filtros
+        let currentPage = 1;
+        const itemsPerPage = 12;
+        let allProducts = [];
+        let filteredProducts = [];
+        let searchTerm = '';
+        let currentCategory = 'all';
+        let maxPrice = 200000;
+
+        // Modal script
+        var modal = document.getElementById("errorModal");
+        var span = document.getElementsByClassName("close")[0];
+
+        window.onload = function () {
+            // Cargar todos los productos
+            allProducts = Array.from(document.querySelectorAll('.product-card'));
+            filteredProducts = [...allProducts];
+            
+            if (modal) {
+                modal.style.display = "block";
+            }
+            
+            // Inicializar paginación
+            updateDisplay();
+        }
+
+        if (span) {
+            span.onclick = function () {
+                modal.style.display = "none";
+            }
+        }
+
+        window.onclick = function (event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+
+        // Función maestra para filtrar
+        function updateDisplay() {
+            // Filtrar por categoría, precio y búsqueda
+            filteredProducts = allProducts.filter(product => {
+                const category = product.dataset.category || '';
+                const price = parseInt(product.dataset.price) || 0;
+                const productName = (product.querySelector('.product-name')?.textContent || '').toLowerCase();
+                
+                const categoryMatch = currentCategory === 'all' || category === currentCategory;
+                const priceMatch = price <= maxPrice;
+                const searchMatch = productName.includes(searchTerm.toLowerCase());
+                
+                return categoryMatch && priceMatch && searchMatch;
+            });
+            
+            // Reiniciar a página 1 y mostrar
+            currentPage = 1;
+            displayProducts();
+            
+            // Actualizar contador
+            document.querySelector('.results-count span').textContent = filteredProducts.length;
+        }
+
+        // Mostrar productos de la página actual
+        function displayProducts() {
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            
+            // Ocultar todos
+            allProducts.forEach(product => {
+                product.style.display = 'none';
+            });
+            
+            // Mostrar solo los de la página actual
+            filteredProducts.slice(startIndex, endIndex).forEach(product => {
+                product.style.display = 'block';
+            });
+            
+            updatePaginationButtons();
+        }
+
+        function updatePaginationButtons() {
+            const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+            const pageButtons = document.querySelectorAll('.page-numbers .page-btn');
+            const prevBtn = document.querySelector('.pagination .prev');
+            const nextBtn = document.querySelector('.pagination .next');
+            
+            pageButtons.forEach((btn, index) => {
+                const pageNum = index + 1;
+                if (pageNum <= totalPages) {
+                    btn.style.display = 'block';
+                    btn.textContent = pageNum;
+                    btn.classList.toggle('active', pageNum === currentPage);
+                } else {
+                    btn.style.display = 'none';
+                }
+            });
+            
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+        }
+
+        // EVENT LISTENERS
+        
+        // Búsqueda en tiempo real
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            searchTerm = e.target.value;
+            updateDisplay();
+        });
+
+        // Botones de página
+        document.querySelectorAll('.page-numbers .page-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                currentPage = parseInt(this.textContent);
+                displayProducts();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+
+        // Botón anterior
+        document.querySelector('.pagination .prev').addEventListener('click', function() {
+            if (currentPage > 1) {
+                currentPage--;
+                displayProducts();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+
+        // Botón siguiente
+        document.querySelector('.pagination .next').addEventListener('click', function() {
+            const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                displayProducts();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+
+        // Filtros de categoría
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                currentCategory = this.dataset.category;
+                updateDisplay();
+            });
+        });
+
+        // Controles de cantidad
+        document.querySelectorAll('.qty-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const input = this.parentNode.querySelector('.qty-input');
+                const isPlus = this.classList.contains('plus');
+                let value = parseInt(input.value);
+                
+                if (isPlus) {
+                    input.value = value + 1;
+                } else if (value > 1) {
+                    input.value = value - 1;
+                }
+            });
+        });
+
+        // Rango de precio
+        const priceRange = document.getElementById('priceRange');
+        const maxPriceDisplay = document.getElementById('maxPrice');
+
+        priceRange.addEventListener('input', function() {
+            maxPrice = parseInt(this.value);
+            maxPriceDisplay.textContent = '$' + maxPrice.toLocaleString();
+            updateDisplay();
+        });
+
+        // Toggle de vista
+        document.querySelectorAll('.view-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const view = this.dataset.view;
+                const grid = document.getElementById('productsGrid');
+                
+                if (view === 'list') {
+                    grid.classList.add('list-view');
+                } else {
+                    grid.classList.remove('list-view');
+                }
+            });
+        });
+
+        // Funciones para el modal de éxito
+        function cerrarModal(event) {
+            if (event) event.stopPropagation();
+            const successModal = document.getElementById('successModal');
+            if (successModal) {
+                successModal.classList.add('modal-hidden');
+            }
+        }
+
+        function irAPerfil(event) {
+            if (event) event.stopPropagation();
+            window.location.href = '/perfil';
+        }
+
+        // Cerrar modal cuando se hace clic fuera de él (en el fondo oscuro)
+        window.addEventListener('click', function(event) {
+            const successModal = document.getElementById('successModal');
+            // Solo cerrar si el click es directamente en el modal (fondo), no en el contenido
+            if (successModal && event.target === successModal) {
+                cerrarModal();
+            }
+        }, false);
+
+        // Estilos dinámicos para el modal de éxito
+        const style = document.createElement('style');
+        style.textContent = `
+            .success-modal {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            }
+
+            .success-modal.modal-hidden {
+                display: none !important;
+            }
+
+            .success-content {
+                background: #fff !important;
+                border-radius: 16px !important;
+                padding: 40px 32px !important;
+                text-align: center;
+                max-width: 450px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15) !important;
+                animation: slideUp 0.4s ease-out;
+            }
+
+            @keyframes slideUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(30px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .success-icon {
+                font-size: 60px;
+                color: #4CAF50;
+                margin-bottom: 16px;
+                animation: popScale 0.6s ease-out;
+            }
+
+            @keyframes popScale {
+                0% {
+                    transform: scale(0);
+                }
+                50% {
+                    transform: scale(1.2);
+                }
+                100% {
+                    transform: scale(1);
+                }
+            }
+
+            .success-content h2 {
+                color: #333;
+                font-size: 1.8rem;
+                margin: 16px 0;
+                font-weight: 700;
+            }
+
+            .success-content p {
+                color: #666;
+                font-size: 1rem;
+                margin: 16px 0 32px;
+                line-height: 1.5;
+            }
+
+            .modal-actions {
+                display: flex;
+                gap: 12px;
+                flex-direction: column;
+            }
+
+            .btn-primary, .btn-secondary {
+                padding: 12px 24px;
+                border: none;
+                border-radius: 8px;
+                font-size: 1rem;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+            }
+
+            .btn-primary {
+                background: #ff69b4;
+                color: white;
+            }
+
+            .btn-primary:hover {
+                background: #ff1493;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+            }
+
+            .btn-secondary {
+                background: #f0f0f0;
+                color: #333;
+            }
+
+            .btn-secondary:hover {
+                background: #e0e0e0;
+                transform: translateY(-2px);
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+    <script src="/js/header.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factura || Ebisu</title>
+    <link rel="stylesheet" href="/css/Main.css">
+    <link rel="stylesheet" href="/css/factura.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sour+Gummy:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+</head>
+
+<body id="facturaPage" class="navbar-active">
+    <nav class="navbar-scroll visible" id="scrollNavbar">
+        <a href="/Menu_Inicio" class="logo-small">EBISU</a>
+        <ul class="nav-links">
+            <li><a href="/Menu_Inicio">Inicio</a></li>
+            <li><a href="/catalogo">Catálogo</a></li>
+            <li sec:authorize="hasRole('Cliente')"><a href="/carrito">Carrito</a></li>
+            <li sec:authorize="hasAnyRole('Administrador','Asesor')"><a href="/vistaAdmin">Administrar</a></li>
+            <li sec:authorize="isAnonymous()"><a href="/login">Acceder</a></li>
+        </ul>
+        <div class="nav-icons">
+            <i class="fa-solid fa-user"></i>
+            <form th:action="@{/logout}" method="post" style="display:inline;" sec:authorize="isAuthenticated()">
+                <i class="fa-solid fa-right-from-bracket" style="cursor:pointer;" onclick="this.parentElement.submit()"></i>
+            </form>
+        </div>
+    </nav>
+
+    <div class="factura-container">
+        <div class="factura-header">
+            <div class="factura-logo">
+                <h1>EBISU</h1>
+                <span class="factura-tipo">Factura Pre-Pago</span>
+            </div>
+            <div class="factura-info">
+                <div class="info-grupo">
+                    <label>Fecha</label>
+                    <span th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy')}">07/11/2025</span>
+                </div>
+                <div class="info-grupo">
+                    <label>No. Pedido</label>
+                    <span>0001</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Productos -->
+        <div class="factura-tabla">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Descripción</th>
+                        <th>Cantidad</th>
+                        <th>Precio Unit.</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody th:if="${carrito != null and carrito.carritoProductos != null}">
+                    <tr th:each="item : ${carrito.carritoProductos}">
+                        <td th:text="${item.producto.codigo}">001</td>
+                        <td>
+                            <div class="producto-detalle">
+                                <span class="nombre" th:text="${item.producto.nombre}">Nombre del Producto</span>
+                            </div>
+                        </td>
+                        <td th:text="${item.cantidad}">1</td>
+                        <td>$<span th:text="${item.producto.precio}">0.00</span></td>
+                        <td>$<span th:text="${item.producto.precio * item.cantidad}">0.00</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Resumen y totales -->
+        <div class="factura-footer">
+            <div class="opciones-envio">
+                <h3>Método de Envío</h3>
+                <div class="opciones-grupo">
+                    <div class="opcion-envio selected" id="standardOption">
+                        <label>
+                            <input type="radio" name="envio" value="standard" checked onchange="updateFacturaShipping()">
+                            <span>Envío Estándar (5-7 días laborales)</span>
+                            <span class="envio-gratis">Gratis</span>
+                        </label>
+                    </div>
+                    <div class="opcion-envio" id="expressOption">
+                        <label>
+                            <input type="radio" name="envio" value="express" onchange="updateFacturaShipping()">
+                            <span>Envío Express (2-3 días laborales)</span>
+                            <span class="envio-precio">$7,000</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="factura-totales">
+                <div class="total-linea">
+                    <span>Subtotal</span>
+                    <span>$<span class="subtotal-amount" th:text="${#numbers.formatDecimal(carrito.costoCarrito, 1, 0)}">0</span></span>
+                </div>
+                <div class="total-linea">
+                    <span>Envío</span>
+                    <span class="envio-amount">Gratis</span>
+                </div>
+                <div class="total-linea">
+                    <span>Impuestos</span>
+                    <span>Incluidos</span>
+                </div>
+                <div class="total-final">
+                    <span>Total a Pagar</span>
+                    <span>$<span class="total-amount" th:text="${#numbers.formatDecimal(carrito.costoCarrito, 1, 0)}">0</span></span>
+                </div>
+                    
+                    <div class="resumen-detalles">
+                        <div class="resumen-item">
+                            <span>Subtotal</span>
+                            <span class="subtotal-resumen">$<span th:text="${#numbers.formatDecimal(carrito.costoCarrito, 1, 0)}">0</span></span>
+                        </div>
+                        <div class="resumen-item">
+                            <span>Envío</span>
+                            <span class="envio-resumen">Gratis</span>
+                        </div>
+                        <div class="resumen-item">
+                            <span>Impuestos</span>
+                            <span>Incluidos</span>
+                        </div>
+                        <div class="resumen-total">
+                            <span>Total</span>
+                            <span class="total-resumen">$<span th:text="${#numbers.formatDecimal(carrito.costoCarrito, 1, 0)}">0</span></span>
+                        </div>
+            </div>
+
+            <div class="factura-acciones">
+                <a href="javascript:void(0)" class="btn-pagar" onclick="irASimularPago()">
+                    <i class="fas fa-credit-card"></i> Proceder al Pago
+                </a>
+                <button type="button" class="btn-seguir-comprando" onclick="window.history.back()">
+                    <i class="fas fa-arrow-left"></i> Seguir Comprando
+                </button>
+            </div>
+
+            <div class="error-message" th:if="${error != null}">
+                <i class="fas fa-exclamation-circle"></i>
+                <span th:text="${error}"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Guardar tipo de envío y navegar a simular pago con parámetro
+        function irASimularPago() {
+            const selectedShipping = document.querySelector('input[name="envio"]:checked').value;
+            sessionStorage.setItem('shippingType', selectedShipping);
+            window.location.href = '/simular-pago?shippingType=' + selectedShipping;
+        }
+
+        // Guardar tipo de envío seleccionado en sessionStorage
+        function saveShippingType() {
+            const selectedShipping = document.querySelector('input[name="envio"]:checked').value;
+            sessionStorage.setItem('shippingType', selectedShipping);
+        }
+
+        // Inicializar envío desde sessionStorage
+        function inicializarEnvio() {
+            const shippingType = sessionStorage.getItem('shippingType') || 'standard';
+            document.querySelector(`input[name="envio"][value="${shippingType}"]`).checked = true;
+            const option = document.getElementById(shippingType === 'express' ? 'expressOption' : 'standardOption');
+            if (option) {
+                option.classList.add('selected');
+            }
+            updateFacturaShipping();
+        }
+
+        // Actualizar totales cuando cambia el envío
+        function updateFacturaShipping() {
+            const selectedShipping = document.querySelector('input[name="envio"]:checked').value;
+            const shippingCost = selectedShipping === 'express' ? 7000 : 0;
+            
+            // Obtener subtotal - convertir formato colombiano (70.263) a número (70263)
+            const subtotalText = document.querySelector('.subtotal-amount').textContent;
+            const subtotal = parseFloat(subtotalText.replace(/\./g, ''));
+            
+            // Calcular total
+            const total = subtotal + shippingCost;
+            
+            // Actualizar línea de envío en primera sección
+            const envioAmount = document.querySelector('.envio-amount');
+            if (shippingCost === 0) {
+                envioAmount.textContent = 'Gratis';
+            } else {
+                envioAmount.textContent = '$' + shippingCost.toLocaleString('es-CO', {minimumFractionDigits: 0});
+            }
+            
+            // Actualizar total en primera sección
+            document.querySelector('.total-amount').textContent = total.toLocaleString('es-CO', {minimumFractionDigits: 0});
+            
+            // Actualizar envío en segunda sección (resumen)
+            const envioResumen = document.querySelector('.envio-resumen');
+            if (shippingCost === 0) {
+                envioResumen.textContent = 'Gratis';
+            } else {
+                envioResumen.textContent = '$' + shippingCost.toLocaleString('es-CO', {minimumFractionDigits: 0});
+            }
+            
+            // Actualizar total en segunda sección (resumen)
+            document.querySelector('.total-resumen').textContent = '$' + total.toLocaleString('es-CO', {minimumFractionDigits: 0});
+        }
+
+        // Control del navbar al hacer scroll
+        window.addEventListener('scroll', function() {
+            var navbar = document.getElementById('scrollNavbar');
+            if (window.scrollY > 100) {
+                navbar.classList.add('visible');
+            } else {
+                navbar.classList.remove('visible');
+            }
+        });
+
+        // Inicializar cuando carga la página
+        document.addEventListener('DOMContentLoaded', inicializarEnvio);
+    </script>
+    <script src="/js/header.js"></script>
+</body>
+
+</html>

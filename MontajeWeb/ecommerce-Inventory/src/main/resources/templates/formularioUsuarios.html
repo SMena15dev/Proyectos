@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestión de Usuarios || Ebisu</title>
+    <link rel="stylesheet" href="/css/Admin.css" />
+    <link rel="stylesheet" href="/css/Main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sour+Gummy:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+     <nav class="navbar-scroll visible" id="scrollNavbar">
+        <a href="/Menu_Inicio" class="logo-small">EBISU</a>
+        
+        <ul class="nav-links">
+            <li><a href="/Menu_Inicio">Inicio</a></li>
+            <li><a href="/catalogo">Catálogo</a></li>
+            <li sec:authorize="hasRole('Cliente')"><a href="/carrito">Carrito</a></li>
+            <li sec:authorize="hasAnyRole('Administrador','Asesor')"><a href="/vistaAdmin">Administrar</a></li>
+            <li sec:authorize="isAnonymous()"><a href="/login" class="active">Acceder</a></li>
+        </ul>
+
+        <div class="nav-icons">
+            <i class="fa-solid fa-user"></i>
+            <form th:action="@{/logout}" method="post" style="display:inline;" sec:authorize="isAuthenticated()">
+                <i class="fa-solid fa-right-from-bracket" style="cursor:pointer;" onclick="this.parentElement.submit()"></i>
+            </form>
+        </div>
+    </nav>
+
+    <!-- Contenedor principal del dashboard -->
+    <div class="admin-container">
+        <!-- Sidebar elegante -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="admin-profile">
+                    <div class="profile-avatar">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div class="profile-info">
+                        <h3>Gestión de Usuarios</h3>
+                        <p sec:authentication="name">Administrator</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <ul class="sidebar-list">
+                    <li class="sidebar-item">
+                        <a href="/vistaAdmin">
+                            <i class="fa-solid fa-chart-pie"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-item active">
+                        <a href="/formularioUsuarios">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Gestión de Usuarios</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="/formularioRopa">
+                            <i class="fa-solid fa-shirt"></i>
+                            <span>Gestión de Productos</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="/reponer">
+                            <i class="fa-solid fa-box"></i>
+                            <span>Inventario</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="/pedidos">
+                            <i class="fa-solid fa-receipt"></i>
+                            <span>Gestión de Pedidos</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Dashboard principal -->
+        <main class="dashboard-main">
+            <!-- Header del dashboard -->
+            <div class="dashboard-header">
+                <div class="page-title">
+                    <h1><i class="fa-solid fa-users"></i> Gestión de Usuarios</h1>
+                    <p>Administrar usuarios del sistema Ebisu</p>
+                </div>
+                <div class="dashboard-actions">
+                    <button class="action-btn primary" onclick="scrollToForm()">
+                        <i class="fa-solid fa-user-plus"></i>
+                        Nuevo Usuario
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formulario de agregar usuario -->
+            <section class="formulario" id="form-section">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-user-plus"></i> Agregar Nuevo Usuario</h2>
+                </div>
+                
+                <div th:if="${errorEmail}" class="error-message">
+                    <i class="fa-solid fa-exclamation-triangle"></i>
+                    <p th:text="${errorEmail}"></p>
+                </div>
+                
+                <form th:action="@{/agregarUsuario}" th:object="${usuario}" method="post" class="user-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="id"><i class="fa-solid fa-id-card"></i> Documento:</label>
+                            <input type="number" min="1" step="1" th:field="*{id}" required placeholder="Ingrese el documento" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nombre"><i class="fa-solid fa-user"></i> Nombre:</label>
+                            <input type="text" id="Nombre" th:field="*{nombre}" required placeholder="Ingrese el nombre completo" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="telefono"><i class="fa-solid fa-phone"></i> Teléfono:</label>
+                            <input type="text" th:field="*{telefono}" required placeholder="Ingrese el teléfono">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fecha_nac"><i class="fa-solid fa-calendar"></i> Fecha de Nacimiento:</label>
+                            <input type="date" th:field="*{fecha_nac}" th:attr="max=${fechaMaxima}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email"><i class="fa-solid fa-envelope"></i> Email:</label>
+                            <input type="email" id="email" th:field="*{email}" required placeholder="usuario@ejemplo.com" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="contrasena"><i class="fa-solid fa-lock"></i> Contraseña:</label>
+                            <input type="password" id="Contrasena" th:field="*{contrasena}" required placeholder="Ingrese la contraseña" />
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="rol"><i class="fa-solid fa-user-tag"></i> Tipo de Usuario:</label>
+                        <select id="rol" th:field="*{usrTipo}" required>
+                            <option value="" disabled selected>Seleccione un tipo de usuario</option>
+                            <option value="Administrador">🛡️ Administrador</option>
+                            <option value="Asesor">👤 Asesor</option>
+                        </select>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn">
+                            <i class="fa-solid fa-save"></i>
+                            Agregar Usuario
+                        </button>
+                        <button type="reset" class="reset-btn">
+                            <i class="fa-solid fa-undo"></i>
+                            Limpiar Formulario
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Tabla de usuarios -->
+            <section class="tabla-productos">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-table"></i> Usuarios Registrados</h2>
+                </div>
+
+                <!-- Barra de búsqueda -->
+                <div class="search-container">
+                    <div class="search-input-group">
+                        <i class="fa-solid fa-search search-icon"></i>
+                        <input type="text" id="searchInput" placeholder="Buscar por email, documento o nombre..." class="search-input" />
+                    </div>
+                </div>
+
+                <!-- Tabla responsive -->
+                <div class="table-container">
+                    <table class="users-table" id="usersTable">
+                        <thead>
+                            <tr>
+                                <th><i class="fa-solid fa-id-card"></i> Documento</th>
+                                <th><i class="fa-solid fa-user"></i> Nombre</th>
+                                <th><i class="fa-solid fa-calendar"></i> F. Nacimiento</th>
+                                <th><i class="fa-solid fa-phone"></i> Teléfono</th>
+                                <th><i class="fa-solid fa-envelope"></i> Email</th>
+                                <th><i class="fa-solid fa-user-tag"></i> Tipo</th>
+                                <th><i class="fa-solid fa-cogs"></i> Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="usuario : ${usuarios}" class="user-row">
+                                <td th:text="${usuario.id}" class="doc-cell">Documento</td>
+                                <td th:text="${usuario.nombre}" class="name-cell">Nombre</td>
+                                <td th:text="${#dates.format(usuario.fecha_nac, 'dd/MM/yyyy')}" class="date-cell">Fecha</td>
+                                <td th:text="${usuario.telefono}" class="phone-cell">Teléfono</td>
+                                <td th:text="${usuario.email}" class="email-cell">Email</td>
+                                <td class="type-cell">
+                                    <span class="user-badge" th:classappend="${usuario.usrTipo == 'Administrador'} ? 'admin' : 'asesor'" 
+                                          th:text="${usuario.usrTipo}">Tipo</span>
+                                </td>
+                                <td class="actions-cell">
+                                    <div class="action-buttons">
+                                        <a th:href="@{'/formularioUsuarios?id=' + ${usuario.id}}" class="edit-btn" title="Editar usuario">
+                                            <i class="fa-solid fa-edit"></i>
+                                        </a>
+                                        <form th:action="@{'/eliminarUsuario/' + ${usuario.id}}" method="post" 
+                                              style="display:inline;" onsubmit="return confirm('¿Está seguro de eliminar este usuario?')">
+                                            <button type="submit" class="delete-btn" title="Eliminar usuario">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Navegación de páginas -->
+                <div class="pagination" id="paginationContainer" style="display: none;">
+                    <span class="page-info">
+                        <i class="fa-solid fa-file-alt"></i>
+                        Usuarios encontrados: <span id="resultCount">0</span>
+                    </span>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        function scrollToForm() {
+            document.getElementById('form-section').scrollIntoView({ 
+                behavior: 'smooth' 
+            });
+        }
+
+        // Validación del formulario
+        document.querySelector('.user-form').addEventListener('submit', function(e) {
+            const documento = document.getElementById('id').value;
+            const email = document.getElementById('email').value;
+            
+            if (documento.length < 6) {
+                e.preventDefault();
+                alert('El documento debe tener al menos 6 dígitos');
+                return;
+            }
+            
+            if (!email.includes('@')) {
+                e.preventDefault();
+                alert('Por favor ingrese un email válido');
+                return;
+            }
+        });
+
+        // Búsqueda en tiempo real
+        window.addEventListener('load', function() {
+            const searchInput = document.getElementById('searchInput');
+            const usersTable = document.getElementById('usersTable');
+            
+            if (!usersTable) {
+                console.error('Tabla de usuarios no encontrada');
+                return;
+            }
+            
+            const tableRows = usersTable.querySelectorAll('tbody tr');
+
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase().trim();
+                    let visibleCount = 0;
+
+                    tableRows.forEach(row => {
+                        // Obtener el texto de todas las celdas
+                        const rowText = Array.from(row.querySelectorAll('td')).map(td => td.textContent.toLowerCase().trim()).join(' ');
+                        
+                        if (searchTerm === '' || rowText.includes(searchTerm)) {
+                            row.style.display = '';
+                            if (searchTerm !== '') {
+                                visibleCount++;
+                            } else {
+                                visibleCount = tableRows.length;
+                            }
+                        } else {
+                            row.style.display = 'none';
+                        }
+                    });
+
+                    // Actualizar conteo de resultados
+                    if (searchTerm !== '') {
+                        document.getElementById('resultCount').textContent = visibleCount;
+                        document.getElementById('paginationContainer').style.display = 'block';
+                    } else {
+                        document.getElementById('paginationContainer').style.display = 'none';
+                    }
+                });
+            }
+        });
+    </script>
+    <script src="/js/header.js"></script>
+</body>
+
+</html>

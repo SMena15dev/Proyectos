@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del Pedido || Ebisu</title>
+    <link rel="stylesheet" href="/css/Main.css">
+    <link rel="stylesheet" href="/css/PedidosCliente.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sour+Gummy:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Estilos adicionales específicos para detalle pedido */
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #E0E0E0;
+        }
+
+        .detail-header h1 {
+            font-size: 24px;
+            color: #2C3E50;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .detail-header-info {
+            display: flex;
+            gap: 30px;
+            font-size: 14px;
+        }
+
+        .detail-header-info div strong {
+            color: #FF6B8A;
+            display: block;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .detail-content {
+            padding: 0;
+        }
+
+        .section {
+            margin-bottom: 35px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2C3E50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: #FF6B8A;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-item {
+            background: #FFF0F3;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #FF6B8A;
+        }
+
+        .info-item label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .info-item value {
+            display: block;
+            font-size: 15px;
+            color: #2C3E50;
+            font-weight: 500;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-pendiente {
+            background: #FFF3CD;
+            color: #856404;
+        }
+
+        .status-confirmado {
+            background: #CFE2FF;
+            color: #084298;
+        }
+
+        .status-preparacion {
+            background: #FFF3CD;
+            color: #856404;
+        }
+
+        .status-enviado {
+            background: #D1ECF1;
+            color: #0C5460;
+        }
+
+        .status-entregado {
+            background: #D4EDDA;
+            color: #155724;
+        }
+
+        .status-cancelado {
+            background: #F8D7DA;
+            color: #721C24;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        table thead {
+            background: #FFF0F3;
+            border-bottom: 2px solid #FF6B8A;
+        }
+
+        table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #2C3E50;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        table td {
+            padding: 12px;
+            border-bottom: 1px solid #E0E0E0;
+            color: #555;
+            font-size: 14px;
+        }
+
+        table tbody tr:hover {
+            background: #FFF0F3;
+        }
+
+        .price {
+            font-weight: 600;
+            color: #FF6B8A;
+        }
+
+        .product-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .product-image {
+            width: 50px;
+            height: 50px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: #f0f0f0;
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #2C3E50;
+            font-size: 13px;
+        }
+
+        .total-row {
+            background: #FFF0F3;
+            font-weight: 600;
+        }
+
+        .total-row td:last-child {
+            color: #FF6B8A;
+            font-size: 16px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-start;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: #FF6B8A;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #E55A7A;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 107, 138, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #2C3E50;
+            border: 1px solid #E0E0E0;
+        }
+
+        .btn-secondary:hover {
+            background: #FFF0F3;
+            border-color: #FF6B8A;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+
+        @media (max-width: 768px) {
+            .detail-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .detail-header-info {
+                flex-direction: column;
+                width: 100%;
+                gap: 15px;
+            }
+
+            .detail-content {
+                padding: 0;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            table th, table td {
+                padding: 8px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body th:attr="data-user-role=${#authentication.name != 'anonymousUser' ? #authentication.principal.authorities[0].authority : 'ANONYMOUS'}">
+    <!-- Navbar al scroll -->
+    <nav class="navbar-scroll visible" id="scrollNavbar">
+        <a href="/Menu_Inicio" class="logo-small">EBISU</a>
+        <ul class="nav-links">
+            <li><a href="/Menu_Inicio">Inicio</a></li>
+            <li><a href="/catalogo">Catálogo</a></li>
+            <li sec:authorize="hasRole('Cliente')"><a href="/carrito">Carrito</a></li>
+            <li sec:authorize="hasAnyRole('Administrador','Asesor')"><a href="/vistaAdmin">Administrar</a></li>
+            <li sec:authorize="isAnonymous()"><a href="/login">Acceder</a></li>
+        </ul>
+        <div class="nav-icons">
+            <i class="fa-solid fa-user"></i>
+            <form th:action="@{/logout}" method="post" style="display:inline;" sec:authorize="isAuthenticated()">
+                <i class="fa-solid fa-right-from-bracket" style="cursor:pointer;" onclick="this.parentElement.submit()"></i>
+            </form>
+        </div>
+    </nav>
+
+    <!-- Contenedor principal con layout de dos columnas -->
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="admin-profile">
+                    <div class="profile-avatar"><i class="fa-solid fa-shopping-bag"></i></div>
+                    <div class="profile-info">
+                        <h3>Mi Pedido</h3>
+                        <p th:text="'EB-' + ${venta.ventaId}">Pedido #</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul class="sidebar-list">
+                    <li class="sidebar-item" sec:authorize="hasRole('Cliente')"><a href="/perfil"><i class="fa-solid fa-user"></i><span>Mi Perfil</span></a></li>
+                    <li class="sidebar-item"><a href="/catalogo"><i class="fa-solid fa-store"></i><span>Volver a la Tienda</span></a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <div class="dashboard-header">
+                <div class="page-title">
+                    <h1><i class="fa-solid fa-receipt"></i> Detalles del Pedido</h1>
+                    <p th:text="'Fecha: ' + ${#temporals.format(venta.fechaCreacion, 'dd/MM/yyyy HH:mm')}"></p>
+                </div>
+            </div>
+
+            <div class="detail-content">
+                <!-- Información de Envío -->
+                <div class="section">
+                    <h2 class="section-title"><i class="fa-solid fa-truck"></i> Información de Envío</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Número de Guía</label>
+                            <value th:text="${venta.numeroGuia != null ? venta.numeroGuia : 'Aún no asignado'}"></value>
+                        </div>
+                        <div class="info-item">
+                            <label>Estado del Pedido</label>
+                            <value>
+                                <span th:switch="${venta.estado.name()}" class="status-badge" th:classappend="${'status-' + venta.estado.name().toLowerCase()}">
+                                    <span th:text="${venta.estado.name()}"></span>
+                                </span>
+                            </value>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Productos del Pedido -->
+                <div class="section">
+                    <h2 class="section-title"><i class="fa-solid fa-shopping-bag"></i> Productos</h2>
+                    <div class="table-wrapper" th:if="${!venta.detalles.isEmpty()}">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Talla</th>
+                                    <th>Cantidad</th>
+                                    <th>Precio Unitario</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="detalle : ${venta.detalles}">
+                                    <td>
+                                        <div class="product-cell">
+                                            <img th:src="${detalle.producto.imagenUrl}" alt="Producto" class="product-image">
+                                            <div class="product-info">
+                                                <div class="product-name" th:text="${detalle.producto.nombre}"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td th:text="${detalle.talla}"></td>
+                                    <td th:text="${detalle.cantidad}"></td>
+                                    <td class="price">
+                                        $<span th:text="${#numbers.formatDecimal(detalle.producto.precio, 0, 'COMMA', 0, 'POINT')}"></span>
+                                    </td>
+                                    <td class="price">
+                                        $<span th:text="${#numbers.formatDecimal(detalle.subtotal, 0, 'COMMA', 0, 'POINT')}"></span>
+                                    </td>
+                                </tr>
+                                <tr class="total-row">
+                                    <td colspan="4" style="text-align: right;">TOTAL:</td>
+                                    <td class="price">$<span th:text="${#numbers.formatDecimal(venta.total, 0, 'COMMA', 0, 'POINT')}"></span> COP</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty-message" th:if="${venta.detalles.isEmpty()}">
+                        <p><i class="fa-solid fa-inbox"></i> No hay productos en este pedido</p>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="button-group">
+                    <a href="/perfil" class="btn btn-secondary" sec:authorize="hasRole('Cliente')">
+                        <i class="fa-solid fa-arrow-left"></i> Volver a Mi Perfil
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>Sobre Nosotros</h3>
+                <p>Somos una tienda online dedicada a ofrecer los mejores productos de ropa con la mejor calidad y atención al cliente.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Enlaces Rápidos</h3>
+                <ul>
+                    <li><a href="/Menu_Inicio">Inicio</a></li>
+                    <li><a href="/catalogo">Catálogo</a></li>
+                    <li><a href="/carrito">Carrito</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Contacto</h3>
+                <p>Email: info@ebisu.com</p>
+                <p>Teléfono: +57 (1) 1234-5678</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 Ebisu. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Navbar siempre visible
+        window.addEventListener('load', function() {
+            const navbar = document.getElementById('scrollNavbar');
+            if (navbar) {
+                navbar.classList.add('visible');
+            }
+        });
+    </script>
+    <script src="/js/header.js"></script>
+</body>
+
+</html>
